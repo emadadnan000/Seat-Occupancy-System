@@ -1,0 +1,28 @@
+:root{--bg:#f3f5f7;--panel:#fff;--ink:#1d2430;--mute:#5d6877;--line:#cfd6de;--free:#2e9e5b;--occ:#e3a812;--alert:#d93a3a;--stu-occ:#8b95a3}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1b212a;--ink:#e8ecf1;--mute:#9aa5b3;--line:#344050;--free:#43c27a;--occ:#f0bb2e;--alert:#f26060;--stu-occ:#6f7a89}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:4px 0 2px}
+.sub,.hint{color:var(--mute);margin:0 0 14px;font-size:.9rem}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--ink)}
+.room{background:var(--panel);border:2px solid var(--ink);border-radius:22px;padding:22px 18px 16px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 10px}
+.seat{aspect-ratio:1;border-radius:50%;border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;color:#fff;background:var(--free)}
+.seat small{font-weight:500;font-size:.68rem}
+.seat.occ{background:var(--occ);color:#1d2430}
+.seat.alert{background:var(--alert)}
+.seat.stu-occ{background:var(--stu-occ)}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:18px;align-items:flex-end}
+.key{font-size:.9rem;display:grid;gap:4px}
+.key span{display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);display:inline-block}
+.count{font-weight:600}
+.alerts{margin-top:14px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.alerts h2{font-size:1rem;margin:0 0 6px}
+.alerts p{margin:0;color:var(--mute)}
+.alerts ul{margin:0;padding-left:18px}
+[hidden]{display:none!important}
+@media (max-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}

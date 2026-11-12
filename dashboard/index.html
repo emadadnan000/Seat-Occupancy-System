@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yohsin Hall seats</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Yohsin Hall seats</h1>
+<p class="sub" id="sub"></p>
+<div class="tabs">
+<button id="t-stu" aria-selected="true">Student view</button>
+<button id="t-staff" aria-selected="false">Staff view</button>
+</div>
+<section id="stu">
+<div class="room"><div class="grid" id="g-stu"></div>
+<div class="row"><div class="count" id="c-stu"></div>
+<div class="key"><b>Key</b>
+<span><i class="dot" style="background:var(--free)"></i>Free</span>
+<span><i class="dot" style="background:var(--stu-occ)"></i>Occupied</span></div></div></div>
+</section>
+<section id="staff" hidden>
+<div class="room"><div class="grid" id="g-staff"></div>
+<div class="row"><div class="count" id="c-staff"></div>
+<div class="key"><b>Key</b>
+<span><i class="dot" style="background:var(--alert)"></i>Red – alert</span>
+<span><i class="dot" style="background:var(--occ)"></i>Yellow – occupied</span>
+<span><i class="dot" style="background:var(--free)"></i>Green – free</span></div></div></div>
+<div class="alerts" id="alerts"></div>
+</section>
+<p class="hint" id="link"></p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
