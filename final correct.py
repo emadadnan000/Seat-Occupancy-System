@@ -8,8 +8,8 @@ PASSWORD = "0r!!A!!487St"
 
 PRESSURE_MIN = 20          # 0-100, above this = something on seat
 FSR_SPREAD = 5             # pressure wobble that counts as a person
-MAG_RANGE = 50             # magnetometer change that counts as motion
-QUIET_S = 30               # no activity this long = BAG ONLY
+MAG_RANGE = 25              # magnetometer deviation from still-baseline that counts as motion
+QUIET_S = 90               # no activity this long = BAG ONLY
 BAG_LIMIT_S = 20 * 60      # then ALERT (use 60 for testing)
 
 LCD_ADDR = 0x27
@@ -17,6 +17,7 @@ MAG_ADDR = 0x0D
 
 # ---------- Hardware ----------
 i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=100000)
+time.sleep_ms(200)
 fsr = ADC(26)
 led = Pin(15, Pin.OUT)
 
@@ -86,7 +87,7 @@ TITLES = {"free": "Seat: FREE", "occupied": "Seat: OCCUPIED",
           "bag": "BAG ONLY", "alert": "ALERT!"}
 
 hist = []
-prev = read_xyz()
+baseline = list(read_xyz())   # EMA reference for "still" position
 last_active = time.time()
 last_tick = 0
 shown = None
@@ -103,53 +104,39 @@ while True:
         spread = max(hist) - min(hist)
 
         cur = read_xyz()
-        mag_moving = any(abs(cur[i] - prev[i]) > MAG_RANGE for i in range(3))
-        prev = cur
+        mag_moving = any(abs(cur[i] - baseline[i]) > MAG_RANGE for i in range(3))
+        if not mag_moving:
+            # Only update baseline when still, so it won't chase real motion
+            for i in range(3):
+                baseline[i] = int(0.85 * baseline[i] + 0.15 * cur[i])
 
-        active = mag_moving or spread > FSR_SPREAD
         now = time.time()
 
-        if p < PRESSURE_MIN and not mag_moving:
-            # Nothing on seat and no magnetic movement → truly FREE
-            state = "free"
-            last_active = now
-            quiet = 0
-        elif p >= PRESSURE_MIN and mag_moving:
-            # Pressure detected AND chair/person is moving → OCCUPIED
-            state = "occupied"
-            last_active = now
-            quiet = 0
+        if p >= PRESSURE_MIN and mag_moving:
+            state = "occupied"   # pressure + motion = person sitting
         elif p >= PRESSURE_MIN and not mag_moving:
-            # Pressure detected but NO movement → likely a BAG left behind
-            quiet = now - last_active
-            if quiet < BAG_LIMIT_S:
-                state = "bag"
-            else:
-                state = "alert"
+            state = "bag"        # pressure but no motion = bag left behind
         else:
-            # mag_moving but no pressure (chair nudged but empty) → FREE
-            state = "free"
-            last_active = now
-            quiet = 0
+            state = "free"       # no pressure = empty seat
 
         if state == "alert":
             led.toggle()
         else:
             led.value(0)
 
-        text = (TITLES[state], "p=%d %s" % (p, "MOVING" if active else "STILL"))
+        text = (TITLES[state],)
         if text != shown:
             lcd.show(*text)
             shown = text
 
-        print(state, "p=%d" % p, "spread=%d" % spread, "mag_moving=%s" % mag_moving)
+        print(state)
 
     if srv:
         try:
             c, _ = srv.accept()
             c.recv(512)
             body = json.dumps({"seat": 1, "state": state, "pressure": p,
-                               "moving": active, "quiet_s": int(quiet)})
+                               "moving": mag_moving})
             c.send("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
                    "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n" + body)
             c.close()
