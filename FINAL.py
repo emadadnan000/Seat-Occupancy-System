@@ -93,6 +93,7 @@ shown = None
 state, p, active, quiet = "free", 0, False, 0
 
 while True:
+    # print("start")
     if time.ticks_diff(time.ticks_ms(), last_tick) >= 500:
         last_tick = time.ticks_ms()
 
