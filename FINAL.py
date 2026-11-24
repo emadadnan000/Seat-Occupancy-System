@@ -109,18 +109,28 @@ while True:
         active = mag_moving or spread > FSR_SPREAD
         now = time.time()
 
-        if p < PRESSURE_MIN:
-            state, last_active = "free", now
-        else:
-            if active:
-                last_active = now
+        if p < PRESSURE_MIN and not mag_moving:
+            # Nothing on seat and no magnetic movement → truly FREE
+            state = "free"
+            last_active = now
+            quiet = 0
+        elif p >= PRESSURE_MIN and mag_moving:
+            # Pressure detected AND chair/person is moving → OCCUPIED
+            state = "occupied"
+            last_active = now
+            quiet = 0
+        elif p >= PRESSURE_MIN and not mag_moving:
+            # Pressure detected but NO movement → likely a BAG left behind
             quiet = now - last_active
-            if quiet < QUIET_S:
-                state = "occupied"
-            elif quiet < BAG_LIMIT_S:
+            if quiet < BAG_LIMIT_S:
                 state = "bag"
             else:
                 state = "alert"
+        else:
+            # mag_moving but no pressure (chair nudged but empty) → FREE
+            state = "free"
+            last_active = now
+            quiet = 0
 
         if state == "alert":
             led.toggle()
