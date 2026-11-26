@@ -1,58 +1,110 @@
-// Set this to the IP the Pico prints when it connects. Leave "" for demo only.
-var PICO_IP = "";
-var N = 12;
-// seats 2-12 are demo data; seat 1 comes from the Pico
-var seats = [0,1,1,2,0,1,0,0,1,2,1,0].map(function(s){return {s:s, bag:s==2?25*60:0}});
-seats[0] = {s:0, bag:0};
-var live = false;
-var NAMES = ["free","occupied","alert"];
+// Set your Pico IP (e.g. "http://192.168.1.50/") or a public cloud API URL.
+const ENDPOINT = "https://test-dispatched-accent-opportunities.trycloudflare.com/";
 
-function render(){
-  var gs = document.getElementById("g-staff"), gu = document.getElementById("g-stu");
-  gs.innerHTML = ""; gu.innerHTML = "";
-  var f = 0, a = 0, al = [];
-  seats.forEach(function(x, i){
-    var n = i + 1;
-    if (x.s == 0) f++;
-    if (x.s == 2) { a++; al.push([n, Math.max(1, Math.round(x.bag/60))]); }
-    var b = document.createElement("div");
-    b.className = "seat " + (x.s==1 ? "occ" : x.s==2 ? "alert" : "");
-    b.setAttribute("aria-label", "Seat " + n + ": " + NAMES[x.s]);
-    b.innerHTML = n + (x.s==2 ? "<small>" + al[al.length-1][1] + " min</small>" : "");
-    gs.appendChild(b);
-    var d = document.createElement("div");
-    d.className = "seat " + (x.s==0 ? "" : "stu-occ");
-    d.setAttribute("aria-label", "Seat " + n + ": " + (x.s==0 ? "free" : "occupied"));
-    d.textContent = n;
-    gu.appendChild(d);
+const TOTAL_SEATS = 16;
+// S1 is live from the Pico (0 = free, 1 = taken). S2..S16 are null (not available).
+const seats = [
+  0, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null
+];
+
+let isLive = false;
+let lastUpdated = Date.now();
+let searchQuery = "";
+
+const FREE_ICON = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>
+    <path d="M3 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3h8v-3a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>
+    <path d="M6 18v2M18 18v2"/>
+  </svg>`;
+
+const TAKEN_ICON = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+    <circle cx="12" cy="7" r="4"/>
+  </svg>`;
+
+function render() {
+  const grid = document.getElementById("seat-grid");
+  grid.innerHTML = "";
+
+  let freeCount = 0;
+  let activeCount = 0;
+  seats.forEach((state, idx) => {
+    const id = "S" + (idx + 1);
+    const isNA = state === null;
+    const isFree = state === 0;
+    if (!isNA) {
+      activeCount++;
+      if (isFree) freeCount++;
+    }
+
+    const tile = document.createElement("div");
+    tile.className = "seat-tile " + (isNA ? "na" : isFree ? "free" : "taken");
+    if (searchQuery && !id.toLowerCase().includes(searchQuery)) {
+      tile.classList.add("dimmed");
+    }
+    tile.setAttribute("aria-label", `${id}: ${isNA ? "Not available" : isFree ? "Free" : "Taken"}`);
+    tile.innerHTML = `${isFree ? FREE_ICON : TAKEN_ICON}<span class="seat-id">${isNA ? id + " · N/A" : id}</span>`;
+    grid.appendChild(tile);
   });
-  document.getElementById("c-stu").textContent = f + " of " + N + " seats free";
-  document.getElementById("c-staff").textContent = f + " free · " + (N-f-a) + " occupied · " + a + " alert";
-  document.getElementById("alerts").innerHTML = "<h2>Needs attention</h2>" + (a
-    ? "<ul>" + al.map(function(r){return "<li>Seat " + r[0] + ": bag only for " + r[1] + " min. Move the bag to the shelf.</li>"}).join("") + "</ul>"
-    : "<p>No alerts.</p>");
-  document.getElementById("sub").textContent = PICO_IP
-    ? (live ? "Seat 1 live from the sensor; other seats are demo data" : "Cannot reach the sensor at " + PICO_IP)
-    : "Demo data";
+
+  const fullPct = activeCount ? Math.round(((activeCount - freeCount) / activeCount) * 100) : 0;
+  document.getElementById("hero-count").textContent =
+    `${freeCount} seat${freeCount === 1 ? "" : "s"} free right now`;
+  document.getElementById("progress-label").textContent = `Hall is ${fullPct}% full`;
+  document.getElementById("progress-fill").style.width = `${fullPct}%`;
+
+  const secs = Math.max(0, Math.round((Date.now() - lastUpdated) / 1000));
+  document.getElementById("hero-meta").textContent =
+    `Yohsin Hall · updated ${secs < 3 ? "just now" : secs + " s ago"}`;
 }
 
-function poll(){
-  if (!PICO_IP) return;
-  fetch("http://" + PICO_IP + "/")
-    .then(function(r){return r.json()})
-    .then(function(j){
-      seats[0] = {s: Math.max(0, NAMES.indexOf(j.state)), bag: j.bag_s};
-      live = true; render();
-    })
-    .catch(function(){ live = false; render(); });
+async function pollPico() {
+  if (!ENDPOINT) return;
+  try {
+    const res = await fetch(ENDPOINT, { cache: "no-store" });
+    const data = await res.json();
+    // Supports {"seat": 0|1}, {"state": "free"|"occupied"|...}, or {"seats": [0,1,...]}
+    if (Array.isArray(data.seats)) {
+      data.seats.slice(0, TOTAL_SEATS).forEach((val, i) => {
+        seats[i] = val ? 1 : 0;
+      });
+    } else if (typeof data.state === "string") {
+      seats[0] = data.state === "free" ? 0 : 1;
+    } else if (typeof data.seat === "number") {
+      seats[0] = data.seat ? 1 : 0;
+    }
+    isLive = true;
+    lastUpdated = Date.now();
+  } catch {
+    isLive = false;
+  }
+  render();
 }
 
-function tab(staff){
-  document.getElementById("stu").hidden = staff;
-  document.getElementById("staff").hidden = !staff;
-  document.getElementById("t-stu").setAttribute("aria-selected", !staff);
-  document.getElementById("t-staff").setAttribute("aria-selected", staff);
+// Student / Staff toggle
+const btnStudent = document.getElementById("btn-student");
+const btnStaff = document.getElementById("btn-staff");
+const pageTitle = document.getElementById("page-title");
+const pageSubtitle = document.getElementById("page-subtitle");
+
+function setMode(isStaff) {
+  btnStudent.classList.toggle("active", !isStaff);
+  btnStaff.classList.toggle("active", isStaff);
+  btnStudent.setAttribute("aria-selected", String(!isStaff));
+  btnStaff.setAttribute("aria-selected", String(isStaff));
+  pageTitle.textContent = isStaff ? "Staff" : "Students";
+  pageSubtitle.textContent = isStaff
+    ? "Monitor hall occupancy and seat status"
+    : "Find a free seat before you walk in";
 }
-document.getElementById("t-stu").onclick = function(){tab(false)};
-document.getElementById("t-staff").onclick = function(){tab(true)};
-render(); poll(); setInterval(poll, 10000);
+
+btnStudent.addEventListener("click", () => setMode(false));
+btnStaff.addEventListener("click", () => setMode(true));
+
+render();
+pollPico();
+setInterval(pollPico, 3000);
+setInterval(render, 5000);
