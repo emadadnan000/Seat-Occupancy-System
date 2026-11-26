@@ -1,37 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yohsin Hall seats</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SeatSense — Yohsin Hall</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-<h1>Yohsin Hall seats</h1>
-<p class="sub" id="sub"></p>
-<div class="tabs">
-<button id="t-stu" aria-selected="true">Student view</button>
-<button id="t-staff" aria-selected="false">Staff view</button>
-</div>
-<section id="stu">
-<div class="room"><div class="grid" id="g-stu"></div>
-<div class="row"><div class="count" id="c-stu"></div>
-<div class="key"><b>Key</b>
-<span><i class="dot" style="background:var(--free)"></i>Free</span>
-<span><i class="dot" style="background:var(--stu-occ)"></i>Occupied</span></div></div></div>
-</section>
-<section id="staff" hidden>
-<div class="room"><div class="grid" id="g-staff"></div>
-<div class="row"><div class="count" id="c-staff"></div>
-<div class="key"><b>Key</b>
-<span><i class="dot" style="background:var(--alert)"></i>Red – alert</span>
-<span><i class="dot" style="background:var(--occ)"></i>Yellow – occupied</span>
-<span><i class="dot" style="background:var(--free)"></i>Green – free</span></div></div></div>
-<div class="alerts" id="alerts"></div>
-</section>
-<p class="hint" id="link"></p>
-</main>
-<script src="app.js"></script>
+  <div class="app">
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Students</h1>
+          <p class="subtitle" id="page-subtitle">Find a free seat before you walk in</p>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="view-toggle" role="tablist" aria-label="View mode">
+            <button id="btn-student" class="toggle-btn active" type="button" role="tab" aria-selected="true">Student</button>
+            <button id="btn-staff" class="toggle-btn" type="button" role="tab" aria-selected="false">Staff</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Hero Summary Card -->
+      <section class="card hero-card">
+        <div class="hero-left">
+          <div class="hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>
+              <path d="M3 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3h8v-3a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>
+              <path d="M6 18v2M18 18v2"/>
+            </svg>
+          </div>
+          <div class="hero-info">
+            <div class="hero-count" id="hero-count">6 seats free right now</div>
+            <div class="hero-meta" id="hero-meta">Yohsin Hall · updated just now</div>
+            <div class="progress-row">
+              <span class="progress-label" id="progress-label">Hall is 62% full</span>
+              <div class="progress-track">
+                <div class="progress-fill" id="progress-fill" style="width: 62%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="hero-status" id="hero-status">Good time to come</div>
+          <div class="hero-substatus" id="hero-substatus">Gets busy after 12 PM</div>
+        </div>
+      </section>
+
+      <!-- Where to sit (Full width, Busiest hours removed) -->
+      <section class="card seats-card">
+        <div class="card-header">
+          <h2>Where to sit</h2>
+          <span class="card-hint">Green = free</span>
+        </div>
+
+        <div class="seat-grid" id="seat-grid"></div>
+
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-badge free">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>
+                <path d="M3 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3h8v-3a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>
+              </svg>
+            </span>
+            <span>Free</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-badge taken">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <span>Taken</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hall rules -->
+      <section class="card rules-card">
+        <div class="card-header">
+          <h2>Hall rules</h2>
+        </div>
+        <div class="rules-grid">
+          <div class="rule-item">
+            <div class="rule-icon amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+            </div>
+            <div>
+              <div class="rule-title">Don't hold seats with bags</div>
+              <div class="rule-desc">Seats are freed after 20 min</div>
+            </div>
+          </div>
+
+          <div class="rule-item">
+            <div class="rule-icon teal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div>
+              <div class="rule-title">Short breaks are fine</div>
+              <div class="rule-desc">5 min grace for prayer or washroom</div>
+            </div>
+          </div>
+
+          <div class="rule-item">
+            <div class="rule-icon indigo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <div>
+              <div class="rule-title">Bags go to the shelf</div>
+              <div class="rule-desc">Collect them from the front desk</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>
