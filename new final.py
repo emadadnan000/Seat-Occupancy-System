@@ -1,8 +1,12 @@
 from machine import Pin, I2C, ADC
-import time, struct
+import time, struct, json, network, socket
+
+# ---------- Wi-Fi ----------
+SSID = "HU-AltStdev"
+PASSWORD = "0r!!A!!487St"
 
 # ---------- Settings ----------
-STILL_BUFFER_S = 10   # after movement, stay OCCUPIED this long (use 10 for testing)
+STILL_BUFFER_S = 10        # after movement, stay OCCUPIED this long (use 90 for real)
 PRESSURE_MIN = 20          # weight present at or above this
 PRESSURE_OFF = 15          # weight gone below this
 MAG_RANGE = 50             # magnetometer change that counts as movement
@@ -60,12 +64,36 @@ class LCD:
                 self._send(ord(ch), 1)
 
 lcd = LCD(i2c, LCD_ADDR)
-last_move = None
+
+# ---------- Wi-Fi server ----------
+srv = None
+lcd.show("Connecting WiFi", "")
+wlan = network.WLAN(network.STA_IF)
+wlan.active(True)
+wlan.connect(SSID, PASSWORD)
+for _ in range(40):
+    if wlan.isconnected():
+        break
+    time.sleep(0.5)
+if wlan.isconnected():
+    ip = wlan.ifconfig()[0]
+    print("IP:", ip)
+    lcd.show("IP address:", ip)
+    time.sleep(3)
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("0.0.0.0", 80))
+    srv.listen(2)
+    srv.settimeout(0.1)
+else:
+    print("WiFi failed, running without it")
+
 # ---------- Main loop ----------
 TITLES = {"free": "Seat: FREE", "occupied": "Seat: OCCUPIED", "bag": "Seat: BAG"}
 
 hits = []
 prev = read_xyz()
+last_move = None
 bag_since = None
 last_tick = 0
 shown = None
@@ -94,7 +122,6 @@ while True:
         active = sum(hits) >= MIN_HITS
 
         # Decision
-                # Decision
         if not has_weight:
             state = "free"
             last_move = None
@@ -125,5 +152,21 @@ while True:
             shown = text
 
         print(state, "p=%d" % p, "hits=%d" % sum(hits), "bag_s=%d" % bag_s)
+
+    # Answer dashboard requests
+    if srv:
+        try:
+            c, _ = srv.accept()
+            c.recv(512)
+            body = json.dumps({"seat": 0 if state == "free" else 1,
+                               "bag": 1 if state == "bag" else 0,
+                               "pressure": p,
+                               "bag_s": int(bag_s),
+                               "alert": 1 if bag_alert else 0})
+            c.send("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                   "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n" + body)
+            c.close()
+        except OSError:
+            pass
 
     time.sleep_ms(20)
