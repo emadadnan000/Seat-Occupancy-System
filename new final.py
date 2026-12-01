@@ -8,7 +8,7 @@ PASSWORD = "0r!!A!!487St"
 # ---------- Settings ----------
 FSR_IDLE = 300     # raw reading with nothing on the pad
 FSR_FULL = 1800    # raw reading when pressed hard
-STILL_BUFFER_S = 60        # after movement, stay OCCUPIED this long (use 90 for real)
+STILL_BUFFER_S = 30        # after movement, stay OCCUPIED this long (use 90 for real)
 PRESSURE_MIN = 2          # weight present at or above this
 PRESSURE_OFF = 1          # weight gone below this
 MAG_RANGE = 20             # magnetometer change that counts as movement
