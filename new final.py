@@ -6,12 +6,14 @@ SSID = "HU-AltStdev"
 PASSWORD = "0r!!A!!487St"
 
 # ---------- Settings ----------
-STILL_BUFFER_S = 10        # after movement, stay OCCUPIED this long (use 90 for real)
-PRESSURE_MIN = 20          # weight present at or above this
-PRESSURE_OFF = 15          # weight gone below this
-MAG_RANGE = 50             # magnetometer change that counts as movement
+FSR_IDLE = 300     # raw reading with nothing on the pad
+FSR_FULL = 1800    # raw reading when pressed hard
+STILL_BUFFER_S = 60        # after movement, stay OCCUPIED this long (use 90 for real)
+PRESSURE_MIN = 2          # weight present at or above this
+PRESSURE_OFF = 1          # weight gone below this
+MAG_RANGE = 20             # magnetometer change that counts as movement
 WINDOW = 6                 # readings (0.5 s each) = 3 s delay for movement
-MIN_HITS = 2               # movement readings in the window = moving
+MIN_HITS = 1               # movement readings in the window = moving
 BAG_LIMIT_S = 20 * 60      # bag this long = LED blinks (use 60 for testing)
 
 LCD_ADDR = 0x27
@@ -30,7 +32,9 @@ def read_xyz():
     return struct.unpack('<hhh', i2c.readfrom_mem(MAG_ADDR, 0x00, 6))
 
 def pressure():
-    return round(fsr.read_u16() / 65535 * 100)
+    raw = sum(fsr.read_u16() for _ in range(5)) // 5
+    v = (raw - FSR_IDLE) * 100 // (FSR_FULL - FSR_IDLE)
+    return max(0, min(100, v))
 
 # ---------- LCD ----------
 class LCD:
