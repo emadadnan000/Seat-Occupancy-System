@@ -20,6 +20,6 @@ while True:
         with urllib.request.urlopen(req, timeout=5):
             pass
         print("Updated:", data.decode())
-    except Exception as e:
+    except Exception as e:g
         print("Error:", e)
     time.sleep(2)
