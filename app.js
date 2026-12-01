@@ -6,8 +6,12 @@ const TOTAL_SEATS = 4;
 const seats = [0, null, null, null];
 
 let isLive = false;
+let isStaffMode = false;
 let lastUpdated = Date.now();
 let searchQuery = "";
+const ALERT_THRESHOLD_MS = 3 * 60 * 1000;
+const takenSince = new Array(TOTAL_SEATS).fill(null);
+const alertedSeats = new Array(TOTAL_SEATS).fill(false);
 
 const FREE_ICON = `
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -28,7 +32,15 @@ function render() {
 
   let freeCount = 0;
   let activeCount = 0;
+  const now = Date.now();
   seats.forEach((state, idx) => {
+    if (state === 1) {
+      if (takenSince[idx] === null) takenSince[idx] = now;
+    } else {
+      takenSince[idx] = null;
+      alertedSeats[idx] = false;
+    }
+
     const id = "S" + (idx + 1);
     const isNA = state === null;
     const isFree = state === 0;
@@ -56,6 +68,19 @@ function render() {
   const secs = Math.max(0, Math.round((Date.now() - lastUpdated) / 1000));
   document.getElementById("hero-meta").textContent =
     `Yohsin Hall · updated ${secs < 3 ? "just now" : secs + " s ago"}`;
+
+  checkStaffAlerts();
+}
+
+function checkStaffAlerts() {
+  if (!isStaffMode) return;
+  const now = Date.now();
+  seats.forEach((state, idx) => {
+    if (state === 1 && takenSince[idx] !== null && now - takenSince[idx] >= ALERT_THRESHOLD_MS && !alertedSeats[idx]) {
+      alertedSeats[idx] = true;
+      alert(`Alert: Seat S${idx + 1} has been taken for more than 3 minutes.`);
+    }
+  });
 }
 
 async function pollPico() {
@@ -88,6 +113,7 @@ const pageTitle = document.getElementById("page-title");
 const pageSubtitle = document.getElementById("page-subtitle");
 
 function setMode(isStaff) {
+  isStaffMode = isStaff;
   btnStudent.classList.toggle("active", !isStaff);
   btnStaff.classList.toggle("active", isStaff);
   btnStudent.setAttribute("aria-selected", String(!isStaff));
@@ -96,6 +122,7 @@ function setMode(isStaff) {
   pageSubtitle.textContent = isStaff
     ? "Monitor hall occupancy and seat status"
     : "Find a free seat before you walk in";
+  checkStaffAlerts();
 }
 
 btnStudent.addEventListener("click", () => setMode(false));
