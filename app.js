@@ -1,12 +1,9 @@
 // Set your Pico IP (e.g. "http://192.168.1.50/") or a public cloud API URL.
 const ENDPOINT = "https://iece-lab-default-rtdb.asia-southeast1.firebasedatabase.app/seat1.json";
 
-const TOTAL_SEATS = 16;
-// S1 is live from the Pico (0 = free, 1 = taken). S2..S16 are null (not available).
-const seats = [
-  0, null, null, null, null, null, null, null,
-  null, null, null, null, null, null, null, null
-];
+const TOTAL_SEATS = 4;
+// S1 is live from the Pico (0 = free, 1 = taken). S2..S4 are null (not available).
+const seats = [0, null, null, null];
 
 let isLive = false;
 let lastUpdated = Date.now();
