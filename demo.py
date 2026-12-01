@@ -11,7 +11,7 @@ STILL_BUFFER_S = 10        # after movement, stay OCCUPIED this long (use 90 for
 PRESSURE_MIN = 2          # weight present at or above this
 PRESSURE_OFF = 1          # weight gone below this
 MAG_RANGE = 50             # magnetometer change that counts as movement
-WINDOW = 6                 # readings (0.5 s each) = 3 s delay for movement
+WINDOW = 3                 # readings (0.5 s each) = 3 s delay for movement
 MIN_HITS = 2               # movement readings in the window = moving
 BAG_LIMIT_S = 20 * 60      # bag this long = LED blinks (use 60 for testing)
 
@@ -31,7 +31,7 @@ def read_xyz():
     return struct.unpack('<hhh', i2c.readfrom_mem(MAG_ADDR, 0x00, 6))
 
 def pressure():
-    return round(fsr.read_u16() / 65535 * 100)
+    return round(fsr.read_u16() / 65535 * 1000)
 
 # ---------- LCD ----------
 class LCD:
@@ -103,7 +103,7 @@ state, p, active, bag_alert, bag_s = "free", 0, False, False, 0
 has_weight = False
 
 while True:
-    if time.ticks_diff(time.ticks_ms(), last_tick) >= 500:
+    if time.ticks_diff(time.ticks_ms(), last_tick) >= 100:
         last_tick = time.ticks_ms()
         now = time.time()
 
