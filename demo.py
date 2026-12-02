@@ -21,7 +21,6 @@ MAG_ADDR = 0xd
 # ---------- Hardware ----------
 i2c = I2C(1, sda=Pin(2), scl=Pin(3), freq=100000)
 fsr = ADC(26)
-led = Pin(15, Pin.OUT)
 
 # ---------- Magnetometer (QMC5883L) ----------
 i2c.writeto_mem(MAG_ADDR, 0x0B, b'\x01')
@@ -143,10 +142,7 @@ while True:
         else:
             bag_since, bag_s = None, 0
         bag_alert = bag_s >= BAG_LIMIT_S
-        if bag_alert:
-            led.toggle()
-        else:
-            led.value(0)
+
 
         text = (TITLES[state], "p=%d %s" % (p, "MOVING" if active else "STILL"))
         if text != shown:
