@@ -7,13 +7,13 @@ PASSWORD = "0r!!A!!487St"
 FIREBASE_URL = "https://iece-lab-default-rtdb.asia-southeast1.firebasedatabase.app/seat1.json"
 
 # ---------- Settings ----------
-STILL_BUFFER_S = 10        # after movement, stay OCCUPIED this long (use 90 for real)
-PRESSURE_MIN = 2          # weight present at or above this
-PRESSURE_OFF = 1          # weight gone below this
-MAG_RANGE = 50             # magnetometer change that counts as movement
-WINDOW = 3                 # readings (0.5 s each) = 3 s delay for movement
-MIN_HITS = 2               # movement readings in the window = moving
-BAG_LIMIT_S = 20 * 60      # bag this long = LED blinks (use 60 for testing)
+STILL_BUFFER_S = 10        
+PRESSURE_MIN = 2          
+PRESSURE_OFF = 1          
+MAG_RANGE = 50            
+WINDOW = 3                
+MIN_HITS = 2              
+BAG_LIMIT_S = 20 * 60     
 
 LCD_ADDR = 0x27
 MAG_ADDR = 0xd
